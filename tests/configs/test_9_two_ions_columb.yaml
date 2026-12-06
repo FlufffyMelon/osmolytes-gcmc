@@ -1,0 +1,88 @@
+# Test 1: Two Na+ and Cl- ions at varying distances
+experiment:
+  name: "test_1_two_ions"
+  results_dir: "results"
+  description: "Two ions (Na+ and Cl-) at varying distances - Ewald vs Coulomb"
+
+units:
+  system: "standard"
+
+simulation:
+  ensemble: "NVT"
+  temperature: 298.0  # K
+
+system:
+  initial_capacity: 2
+  box:
+    - 40  # Large box to minimize periodic effects
+    - 40
+    - 40
+  pbc: [true, true, true]
+
+ewald:
+  # Desired accuracy for Ewald summation
+  eps: ${eval:"1e-4"}
+
+  # Real-space cutoff: use 1/2 of smallest box dimension
+  real_cut: ${eval:"min(${system.box[0]}, ${system.box[1]}, ${system.box[2]}) / 2.0"}
+
+  # Alpha parameter: calculated using standard formula
+  alpha: ${eval:"(sqrt(-log(${ewald.eps})) / ${ewald.real_cut})**2"}
+
+  # K-space cutoff: calculated based on alpha and desired accuracy
+  n_c: ${eval:"ceil(2 * sqrt(${ewald.alpha} * (-log(${ewald.eps}))) * min(${system.box[0]}, ${system.box[1]}, ${system.box[2]}) / (2 * pi))"}
+
+  dielectric: 1.0
+  z_scale_factor: 1.0
+  dipole_correction: false
+
+types:
+  - Particle:
+      type: "Na"
+      mass: 39.0983  # amu
+      charge: 1.0    # e
+      count: 1
+  - Particle:
+      type: "Cl"
+      mass: 35.453   # amu
+      charge: -1.0   # e
+      count: 1
+
+pairs:
+  - types: [Na, Na]
+    forces:
+      - kind: ewald
+  - types: [Cl, Cl]
+    forces:
+      - kind: ewald
+  - types: [Na, Cl]
+    forces:
+      - kind: ewald
+
+pairs_coulomb:
+  - types: [Na, Na]
+    forces:
+      - kind: coulomb
+        nx_images: ${n_image}
+        ny_images: ${n_image}
+        nz_images: ${n_image}
+  - types: [Cl, Cl]
+    forces:
+      - kind: coulomb
+        nx_images: ${n_image}
+        ny_images: ${n_image}
+        nz_images: ${n_image}
+  - types: [Na, Cl]
+    forces:
+      - kind: coulomb
+        nx_images: ${n_images}
+        ny_images: ${n_images}
+        nz_images: ${n_images}
+
+# Test parameters
+test_params:
+  distances: [2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 12.0, 15.0, 18.0, 20.0]  # nm
+  n_images: [0, 1, 2, 3, 4]
+  # Theoretical energy: E = -k*q1*q2/r where k = 138.935456 kJ⋅nm/mol⋅e²
+
+debug: false

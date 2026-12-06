@@ -1,0 +1,62 @@
+# Test 6: NaCl crystal - Ewald energy per ion pair vs the Madelung energy.
+experiment:
+  name: "test_6_nacl_crystal"
+  results_dir: "results"
+  description: "NaCl crystal energy vs Madelung constant - Ewald validation"
+
+units:
+  system: "standard"
+
+simulation:
+  ensemble: "NVT"
+  temperature: 298.0 # K
+
+system:
+  initial_capacity: 1200 # large enough for the biggest crystal below
+  box: [20, 20, 20]
+  pbc: [true, true, true]
+
+ewald:
+  # Parameters for the 20 nm box above. The test itself resets them for each
+  # crystal size, with the same eps and in the same conventions as the
+  # production configs: the stored alpha is a^2, n_c counts k-shells along
+  # the box side.
+  eps: ${eval:"1e-6"}
+  real_cut: 10.0
+  alpha: ${eval:"(sqrt(-log(${ewald.eps})) / ${ewald.real_cut})**2"}
+  n_c: ${eval:"ceil(2 * sqrt(${ewald.alpha} * (-log(${ewald.eps}))) * min(${system.box[0]}, ${system.box[1]}, ${system.box[2]}) / (2 * pi))"}
+  dielectric: 1.0
+  z_scale_factor: 1.0
+  dipole_correction: false
+
+types:
+  - Particle:
+      type: "Na"
+      mass: 39.0983 # amu
+      charge: 1.0 # e
+      count: 0 # the test places the crystal itself
+  - Particle:
+      type: "Cl"
+      mass: 35.453 # amu
+      charge: -1.0 # e
+      count: 0
+
+pairs:
+  - types: [Na, Na]
+    forces:
+      - kind: ewald
+  - types: [Cl, Cl]
+    forces:
+      - kind: ewald
+  - types: [Na, Cl]
+    forces:
+      - kind: ewald
+
+# Test parameters
+test_params:
+  lattice_sizes: [5] # unit cells along each axis
+  lattice_constant: 0.564 # nm (5.64 A)
+  madelung_constant: 1.74756 # theoretical value for NaCl
+  rel_tolerance: 1e-4 # max relative error of the energy per ion pair
+
+debug: false
