@@ -1,0 +1,325 @@
+# Slit pore in equilibrium with a bulk reservoir (muVT): the primitive-model
+# electrolyte with rigid zwitterions between explicitly charged walls.
+# Zwitterions are inserted and deleted one at a time and Na+/Cl- in pairs, so
+# the box stays neutral and N_Na - N_Cl = 2 N_wall. C and C_z are the RESERVOIR concentrations; the counts
+# below only start the run. mu is {conc, mu_ex} as in bulk_muvt.yaml, and the
+# same mu there gives the reservoir pressure for Pi = P_wall - P_bulk.
+experiment:
+  name: "slit_muvt"
+  results_dir: "results_muvt"
+  description: "Ions and zwitterions in a charged slit, muVT"
+  # Continue an existing run instead of starting a new one: a run directory,
+  # or "auto" for the single <results_dir>/<name>_<timestamp> match. The run
+  # keeps its directory and its files are appended to, and it is rebuilt from
+  # its own config_backup.yaml, so the sweep parameters cannot be changed from
+  # the command line on a resume. See src/resume.py.
+  resume: null
+  # Skip the check that nothing else is still writing the run. Only for a run
+  # whose process is known to be dead -- two writers destroy the trajectory.
+  resume_force: false
+  # Seconds to wait for a previous writer to stop before treating it as a
+  # conflict. A --dependency=afterany job starts seconds after the previous
+  # job's last frame was written, so the wait is the normal path, not the
+  # exception; refusing outright once cost 14 h on a five-day run.
+  resume_wait: 1800
+
+# Control parameters
+C: 0.01 # mol/l
+Cz: 0.1 # mol/l
+L: 20.0 # nm
+H: 3.0 # nm
+pz: 27.6 # D
+sigma: -20 # µC/cm^2
+N_wall: ${eval:"round(abs(${sigma} * ${L} * ${L} / 16.020506248)**0.5)**2"}
+
+r_Na: 0.331
+r_Cl: 0.383
+# Zwitterion: a hard sphere G of radius p_z/2e with point-like charges on its
+# poles. The bead core r_q only keeps two beads (or a bead and a wall charge)
+# from coinciding: contact 2 r_q = 0.2 nm is ~3.5 kT at eps 78. Ions need no
+# core against a bead, G already keeps them r_ion away from it.
+r_q: 0.1
+mu_ex_salt: 0.0  # kT, mu_ex(Na) + mu_ex(Cl) of the reservoir
+mu_ex_Z: 0.0     # kT
+r_G: ${eval:"${pz} / 48.032047 / 2.0"}  # nm
+
+units:
+  system: "standard"
+
+simulation:
+  ensemble: "muVT"
+  temperature: 298 # K
+  mu:
+    Ip: {conc: "${Cz}", mu_ex: "${mu_ex_Z}"}
+  mu_pair:
+    types: [Na, Cl]
+    mu: {conc: "${C}", mu_ex: "${mu_ex_salt}"}
+  n_steps: 1000000
+  # Total run length, counted from the start of the run rather than from the
+  # start of this invocation; overrides n_steps when set. This is what makes a
+  # resumed job safe to requeue: a job cut off by its time limit continues,
+  # and one already at its target exits instead of running the length again.
+  target_steps: null
+
+system:
+  # n_atoms: 256  # This will be used for counts or fractions, actual atom count may differ
+  initial_capacity: 2048
+  non_static_init:
+    # random_hs instead of random: the plain uniform placement fails
+    # stochastically at the packing fractions reached here (Cz = 0.7, H = 3).
+    # It only sets the starting configuration, not the physics.
+    mode: "random_hs"
+    # min_distance: 1.0  # Increased to prevent overlaps
+    min_distance: ${eval:"2 * max(${r_Na}, ${r_Cl}, ${r_G}) + 1e-6"}
+    padding:
+      - 0.0
+      - 0.0
+      - ${eval:"2 * max(${r_Na}, ${r_Cl}, ${r_G}) + 1e-6"}  # Increased padding in all directions
+  static_init:
+    mode: "uniform"
+  box:
+    - ${L}
+    - ${L}
+    - ${H}
+  pbc: [true, true, false]
+
+ewald:
+  # Parameters chosen for a relative accuracy of 1e-6 in the Kolafa-Perram
+  # error estimates (Supplementary Material, Sec. S2.3). eps 1e-8 with
+  # real_cut 1.49 nm was unreachable in practice; 1e-6 at a real cutoff of
+  # 9 nm is, and costs nothing extra because the real-space kernel computes
+  # every pair distance anyway.
+  eps: 1e-6
+  real_cut: 9.0                                    # nm, < L/2 = 10 nm
+  # The code's convention is erfc(sqrt(alpha)*r)/r and exp(-k^2/(4*alpha)),
+  # i.e. the stored alpha is a^2.  The old config stored a itself.
+  alpha: ${eval:"(sqrt(-log(${ewald.eps})) / ${ewald.real_cut})**2"}
+  # n_c counts k-shells along the LONGEST box side (the elongated z), not the
+  # hard-coded 3.0 nm of the old config.  The patched handler turns this into
+  # per-axis ranges plus a spherical |k| cutoff.
+  n_c: ${eval:"ceil(2 * sqrt(${ewald.alpha} * (-log(${ewald.eps}))) * max(${L}, ${H} * ${ewald.z_scale_factor}) / (2 * pi))"}
+
+  dielectric: 78.0
+  # What the slab correction actually cares about is the VACUUM GAP, H*(zs-1),
+  # not the ratio zs.  Measured as the RMS energy change per MC move against a
+  # converged Ewald2D reference, over the worst move pool:
+  #
+  #     gap, nm   15        21        25       27       33       35
+  #     RMS, kT   1.3-1.6e-3  1.6-2.0e-4  7.5e-5  4.1e-5  4.9e-6  1.4-2.0e-6
+  #
+  # Points sharing a gap agree regardless of H -- H=3/zs=6 and H=5/zs=4 both
+  # sit at gap 15 and both give ~1.4e-3 -- so the gap is the whole story, and
+  # the error falls by about a decade per 7 nm.
+  #
+  # The audit's rule (8 below H=4, else 4) was fitted to H=3 and H=11 only and
+  # leaves H=5 with a 15 nm gap, the thinnest in the production set: it misses
+  # the 1e-3 kT acceptance limit at 1.13e-3.  Fixing the gap instead of the
+  # ratio puts every H at 25 nm or more, i.e. a margin of 13x or better.
+  z_scale_factor: ${eval:"max(4.0, (${H} + 25.0) / ${H})"}
+  dipole_correction: true
+
+  use_gpu: true
+  gpu_device: 0
+
+types:
+  - Particle:
+      type: "Na"
+      mass: 39.0983 # amu
+      charge: 1.0 # e
+      # count: ${eval:"0.602214076 * ${C} * ${L} * ${L} * ${H}"}
+      count: ${eval:"0.602214076 * ${C} * ${L} * ${L} * ${H} + 2 * ${N_wall}"}
+  - Particle:
+      type: "Cl"
+      mass: 35.453 # amu
+      charge: -1.0 # e
+      count: ${eval:"0.602214076 * ${C} * ${L} * ${L} * ${H}"}
+  - Dipole:
+      type_plus: "Ip"
+      type_minus: "Im"
+      type_ghost: "G"
+      length: ${eval:"${pz} / 48.032047"}  # nm
+      ghost_count: 1
+      mass: 18.01528 # amu
+      charge: 1.0 # e
+      count: ${eval:"0.602214076 * ${Cz} * ${L} * ${L} * ${H}"}
+  - Particle:
+      type: "Wb"
+      mass: 1.0 # amu
+      # charge: ${eval:"${sigma} * 1e-3 * ${L} * ${L} / ${N_wall} / 0.1602"} # e
+      charge: -1.0
+      z: 0.0 # nm
+      count: ${N_wall}
+      static: true
+  - Particle:
+      type: "Wt"
+      mass: 1.0 # amu
+      # charge: ${eval:"${sigma} * 1e-3 * ${L} * ${L} / ${N_wall} / 0.1602"} # e
+      charge: -1.0
+      z: ${H} # nm
+      count: ${N_wall}
+      static: true
+
+pairs:
+  # ion-ion interactions
+  - types: [Na, Na]
+    forces:
+      - kind: hard_sphere
+        r1: ${r_Na}
+        r2: ${r_Na}
+      - kind: ewald
+
+  - types: [Cl, Cl]
+    forces:
+      - kind: hard_sphere
+        r1: ${r_Cl}
+        r2: ${r_Cl}
+      - kind: ewald
+
+  - types: [Na, Cl]
+    forces:
+      - kind: hard_sphere
+        r1: ${r_Na}
+        r2: ${r_Cl}
+      - kind: ewald
+
+  # ion-dipole interactions
+  - types: ["Na", "Ip"]
+    forces:
+      - kind: ewald
+
+  - types: ["Na", "Im"]
+    forces:
+      - kind: ewald
+
+  - types: ["Cl", "Ip"]
+    forces:
+      - kind: ewald
+
+  - types: ["Cl", "Im"]
+    forces:
+      - kind: ewald
+
+
+  - types: ["Na", "G"]
+    forces:
+      - kind: hard_sphere
+        r1: ${r_Na}
+        r2: ${r_G}
+
+
+  - types: ["Cl", "G"]
+    forces:
+      - kind: hard_sphere
+        r1: ${r_Cl}
+        r2: ${r_G}
+
+  # dipole-dipole interactions
+  - types: [Ip, Ip]
+    forces:
+      - kind: hard_sphere
+        r1: ${r_q}
+        r2: ${r_q}
+      - kind: ewald
+
+  - types: [Im, Im]
+    forces:
+      - kind: hard_sphere
+        r1: ${r_q}
+        r2: ${r_q}
+      - kind: ewald
+
+  - types: [Ip, Im]
+    forces:
+      - kind: hard_sphere
+        r1: ${r_q}
+        r2: ${r_q}
+        exclude_intermol: true
+      - kind: ewald
+
+  - types: ["G", "G"]
+    forces:
+      - kind: hard_sphere
+        r1: ${r_G}
+        r2: ${r_G}
+        exclude_intermol: true
+
+  # ion/dipole-wall interactions
+  - types: ["(Na, Cl, Ip, Im)", "Wb"]
+    forces:
+      - kind: ewald
+
+  - types: ["(Na, Cl, Ip, Im)", "Wt"]
+    forces:
+      - kind: ewald
+
+  # a bead on G can touch the wall plane, so it needs a core against the
+  # discrete wall charges; G itself keeps it inside the slit
+  - types: ["(Ip, Im)", "(Wb, Wt)"]
+    forces:
+      - kind: hard_sphere
+        r1: ${r_q}
+        r2: ${r_q}
+
+  # Wall-wall interactions
+  - types: ["Wb", "Wb"]
+    forces:
+      - kind: ewald
+
+  - types: ["Wt", "Wt"]
+    forces:
+      - kind: ewald
+
+  - types: ["Wb", "Wt"]
+    forces:
+      - kind: ewald
+
+
+one_body:
+  - type: "Na"
+    forces:
+      - kind: hard_wall
+        style: bottom
+        r_wall: ${r_Na}
+      - kind: hard_wall
+        style: top
+        r_wall: ${r_Na}
+
+  - type: "Cl"
+    forces:
+      - kind: hard_wall
+        style: bottom
+        r_wall: ${r_Cl}
+      - kind: hard_wall
+        style: top
+        r_wall: ${r_Cl}
+
+  - type: "G"
+    forces:
+      - kind: hard_wall
+        style: bottom
+        r_wall: ${r_G}
+      - kind: hard_wall
+        style: top
+        r_wall: ${r_G}
+
+sampler:
+  actions:
+    - action: "translate"
+      probability: 0.6
+    - action: "insert"
+      probability: 0.1
+    - action: "delete"
+      probability: 0.1
+    - action: "insert_pair"
+      probability: 0.1
+    - action: "delete_pair"
+      probability: 0.1
+  max_displacement: 0.5
+  max_rotation: 180
+  force_recompute: false
+
+debug: false
+
+logger:
+  log_interval: 100
+  xyz_interval: 10000

@@ -1,0 +1,18 @@
+# kind tag     pz    H   sigma Cz   total_steps
+# Revision D2 (replica 2): H = 4, 5 along the C_z series (sigma -20), mu of the C_z series, for dGamma_z/dH
+slit  H_r2   17    4   -20   0.3  14000000
+slit  H_r2   17    5   -20   0.3  14000000
+slit  H_r2   27.6  4   -20   0.3  14000000
+slit  H_r2   27.6  5   -20   0.3  14000000
+slit  H_r2   17    4   -20   0.5  14000000
+slit  H_r2   17    5   -20   0.5  14000000
+slit  H_r2   27.6  4   -20   0.5  14000000
+slit  H_r2   27.6  5   -20   0.5  14000000
+slit  H_r2   17    4   -20   0.7  14000000
+slit  H_r2   17    5   -20   0.7  14000000
+slit  H_r2   27.6  4   -20   0.7  14000000
+slit  H_r2   27.6  5   -20   0.7  14000000
+slit  H_r2   17    4   -20   1.0  14000000
+slit  H_r2   17    5   -20   1.0  14000000
+slit  H_r2   27.6  4   -20   1.0  14000000
+slit  H_r2   27.6  5   -20   1.0  14000000

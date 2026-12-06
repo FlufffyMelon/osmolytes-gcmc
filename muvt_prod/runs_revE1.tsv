@@ -1,0 +1,6 @@
+# kind tag     pz    H   sigma Cz    total_steps
+# Revision E2 (replicas 1 and 3): 27.6 D at C_z = 0.85 M (H 3, 4, 5, sigma -20), mu_ex from Theory(27.6).mu_ex(0.01, 0.85)
+slit  Cz      27.6  3   -20   0.85  14000000
+slit  H       27.6  4   -20   0.85  14000000
+slit  H       27.6  5   -20   0.85  14000000
+slit  Cz_r3   27.6  3   -20   0.85  14000000

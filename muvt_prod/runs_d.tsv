@@ -1,0 +1,6 @@
+# kind tag     pz    H   sigma Cz   total_steps
+# B2: H = 4 nm in the H series (sigma -20, Cz 0.1); bulk shared with the base point
+slit  H       17    4   -20   0.1  14000000
+slit  H_r2    17    4   -20   0.1  14000000
+slit  H       27.6  4   -20   0.1  14000000
+slit  H_r2    27.6  4   -20   0.1  14000000

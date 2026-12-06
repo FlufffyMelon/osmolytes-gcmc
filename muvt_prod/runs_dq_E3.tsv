@@ -1,0 +1,4 @@
+# kind tag    d_z      q_z  H  sigma  Cz   total_steps
+# Revision E1: the two reservoirs that do not fit next to the slits (at most 24 processes per V100)
+bulk  -     0.35393  0    -  -      0.5  5000000
+bulk  -     0.57462  0    -  -      0.5  5000000

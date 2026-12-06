@@ -1,0 +1,14 @@
+# kind tag    d_z      q_z  H  sigma  Cz   total_steps
+# B1: uncharged zwitterions (q_z = 0) of the two glycine diameters, base walls
+slit  Cz      0.35393  0    3  -20    0.1  14000000
+slit  Cz_r2   0.35393  0    3  -20    0.1  14000000
+slit  Cz      0.35393  0    3  -20    1.0  14000000
+slit  Cz_r2   0.35393  0    3  -20    1.0  14000000
+slit  Cz      0.57462  0    3  -20    0.1  14000000
+slit  Cz_r2   0.57462  0    3  -20    0.1  14000000
+slit  Cz      0.57462  0    3  -20    1.0  14000000
+slit  Cz_r2   0.57462  0    3  -20    1.0  14000000
+bulk  -       0.35393  0    -  -      0.1  5000000
+bulk  -       0.35393  0    -  -      1.0  5000000
+bulk  -       0.57462  0    -  -      0.1  5000000
+bulk  -       0.57462  0    -  -      1.0  5000000

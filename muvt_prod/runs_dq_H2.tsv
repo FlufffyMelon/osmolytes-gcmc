@@ -1,0 +1,10 @@
+# kind tag    d_z      q_z  H  sigma  Cz   total_steps
+# Revision D1 (replica 2): uncharged zwitterions (q_z = 0) at H = 4, 5, mu of the B1 control
+slit  H_r2  0.35393  0    4  -20    0.1  14000000
+slit  H_r2  0.35393  0    5  -20    0.1  14000000
+slit  H_r2  0.57462  0    4  -20    0.1  14000000
+slit  H_r2  0.57462  0    5  -20    0.1  14000000
+slit  H_r2  0.35393  0    4  -20    1.0  14000000
+slit  H_r2  0.35393  0    5  -20    1.0  14000000
+slit  H_r2  0.57462  0    4  -20    1.0  14000000
+slit  H_r2  0.57462  0    5  -20    1.0  14000000

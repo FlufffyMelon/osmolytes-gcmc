@@ -1,0 +1,212 @@
+# Grand-canonical bulk reservoir for the slit runs: the same primitive-model
+# fluid (same radii, zwitterion, pair list, Ewald) at fixed chemical potentials.
+# Zwitterions are inserted and deleted one at a time, Na+ and Cl- only together
+# (insert_pair / delete_pair), so the box stays neutral.
+#
+# A chemical potential is given as {conc, mu_ex}: the reservoir concentration
+# of each species (mol/l) and the excess chemical potential in kT (summed over
+# Na and Cl for the pair), mu = kT ln(rho Lambda^3) + kT mu_ex. mu_ex excludes
+# the Ewald self term and the zwitterion's own Ip-Im energy. C and C_z set the
+# reservoir and the starting counts; with the right mu_ex the box keeps them.
+experiment:
+  name: "bulk_muvt"
+  results_dir: "results_bulk_muvt"
+  description: "Bulk ions + zwitterions, fully periodic Ewald, muVT"
+  resume: null
+  resume_force: false
+  resume_wait: 1800
+
+# Control parameters (the slit's; L and H only fix the volume)
+C: 0.01 # mol/l
+Cz: 0.1 # mol/l
+L: 20.0 # nm
+H: 3.0 # nm
+# The zwitterion's diameter and pole charge, set independently: the paper's
+# bulk_muvt.yaml ties both to pz (d_z = pz/48.032047, q_z = 1). pz is derived
+# here only for the logs; nothing reads it.
+d_z: 0.57462 # nm
+q_z: 1.0 # e
+pz: ${eval:"${q_z} * ${d_z} * 48.032047"}  # D
+Lb: ${eval:"(${L} * ${L} * ${H}) ** (1.0 / 3.0)"}  # nm, cube side
+mu_ex_salt: 0.0  # kT, mu_ex(Na) + mu_ex(Cl)
+mu_ex_Z: 0.0     # kT
+
+r_Na: 0.331
+r_Cl: 0.383
+# Zwitterion: a hard sphere G of radius p_z/2e with point-like charges on its
+# poles. The bead core r_q only keeps two beads (or a bead and a wall charge)
+# from coinciding: contact 2 r_q = 0.2 nm is ~3.5 kT at eps 78. Ions need no
+# core against a bead, G already keeps them r_ion away from it.
+r_q: 0.1
+r_G: ${eval:"${d_z} / 2.0"}  # nm
+
+units:
+  system: "standard"
+
+simulation:
+  ensemble: "muVT"
+  temperature: 298 # K
+  mu:
+    Ip: {conc: "${Cz}", mu_ex: "${mu_ex_Z}"}
+  mu_pair:
+    types: [Na, Cl]
+    mu: {conc: "${C}", mu_ex: "${mu_ex_salt}"}
+  n_steps: 1000000
+  target_steps: null
+
+system:
+  initial_capacity: 2048
+  non_static_init:
+    mode: "random_hs"
+    min_distance: ${eval:"2 * max(${r_Na}, ${r_Cl}, ${r_G}) + 1e-6"}
+    padding: [0.0, 0.0, 0.0]
+  static_init:
+    mode: "uniform"
+  box:
+    - ${Lb}
+    - ${Lb}
+    - ${Lb}
+  pbc: [true, true, true]
+
+ewald:
+  # Tin-foil 3D Ewald, no slab correction. real_cut < Lb/2 (MIC real space).
+  # Parameters chosen for a relative accuracy of 1e-6 against a converged
+  # reference (Supplementary Material, Sec. S2.3).
+  eps: 1e-6
+  real_cut: 5.0                                    # nm
+  alpha: ${eval:"(sqrt(-log(${ewald.eps})) / ${ewald.real_cut})**2"}
+  n_c: ${eval:"ceil(2 * sqrt(${ewald.alpha} * (-log(${ewald.eps}))) * ${Lb} / (2 * pi))"}
+  dielectric: 78.0
+  z_scale_factor: 1.0
+  dipole_correction: false
+  use_gpu: true
+  gpu_device: 0
+
+types:
+  - Particle:
+      type: "Na"
+      mass: 39.0983 # amu
+      charge: 1.0 # e
+      count: ${eval:"0.602214076 * ${C} * ${L} * ${L} * ${H}"}
+  - Particle:
+      type: "Cl"
+      mass: 35.453 # amu
+      charge: -1.0 # e
+      count: ${eval:"0.602214076 * ${C} * ${L} * ${L} * ${H}"}
+  - Dipole:
+      type_plus: "Ip"
+      type_minus: "Im"
+      type_ghost: "G"
+      length: ${d_z}  # nm
+      ghost_count: 1
+      mass: 18.01528 # amu
+      charge: ${q_z} # e
+      count: ${eval:"0.602214076 * ${Cz} * ${L} * ${L} * ${H}"}
+
+pairs:
+  # ion-ion interactions
+  - types: [Na, Na]
+    forces:
+      - kind: hard_sphere
+        r1: ${r_Na}
+        r2: ${r_Na}
+      - kind: ewald
+
+  - types: [Cl, Cl]
+    forces:
+      - kind: hard_sphere
+        r1: ${r_Cl}
+        r2: ${r_Cl}
+      - kind: ewald
+
+  - types: [Na, Cl]
+    forces:
+      - kind: hard_sphere
+        r1: ${r_Na}
+        r2: ${r_Cl}
+      - kind: ewald
+
+  # ion-dipole interactions
+  - types: ["Na", "Ip"]
+    forces:
+      - kind: ewald
+
+  - types: ["Na", "Im"]
+    forces:
+      - kind: ewald
+
+  - types: ["Cl", "Ip"]
+    forces:
+      - kind: ewald
+
+  - types: ["Cl", "Im"]
+    forces:
+      - kind: ewald
+
+
+  - types: ["Na", "G"]
+    forces:
+      - kind: hard_sphere
+        r1: ${r_Na}
+        r2: ${r_G}
+
+
+  - types: ["Cl", "G"]
+    forces:
+      - kind: hard_sphere
+        r1: ${r_Cl}
+        r2: ${r_G}
+
+  # dipole-dipole interactions
+  - types: [Ip, Ip]
+    forces:
+      - kind: hard_sphere
+        r1: ${r_q}
+        r2: ${r_q}
+      - kind: ewald
+
+  - types: [Im, Im]
+    forces:
+      - kind: hard_sphere
+        r1: ${r_q}
+        r2: ${r_q}
+      - kind: ewald
+
+  - types: [Ip, Im]
+    forces:
+      - kind: hard_sphere
+        r1: ${r_q}
+        r2: ${r_q}
+        exclude_intermol: true
+      - kind: ewald
+
+  - types: ["G", "G"]
+    forces:
+      - kind: hard_sphere
+        r1: ${r_G}
+        r2: ${r_G}
+        exclude_intermol: true
+
+sampler:
+  actions:
+    - action: "translate"
+      probability: 0.6
+    - action: "insert"
+      probability: 0.1
+    - action: "delete"
+      probability: 0.1
+    - action: "insert_pair"
+      probability: 0.1
+    - action: "delete_pair"
+      probability: 0.1
+  # 0.3 nm instead of the slit's 1.0: at C_z = 0.7 a 1 nm step put ~80 % of
+  # trial moves into an overlap (acceptance 0.16). Rotation as in the slit.
+  max_displacement: 0.3
+  max_rotation: 180
+  force_recompute: false
+
+debug: false
+
+logger:
+  log_interval: 100
+  xyz_interval: 5000

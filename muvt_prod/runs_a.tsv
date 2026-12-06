@@ -1,0 +1,20 @@
+# kind tag     pz    H   sigma Cz   total_steps
+# 27.6 D (base, Cz 0, sigma 0/-5, H 11 are done in the pilot)
+slit  Cz      27.6  3   -20   0.7  30000000
+slit  Cz_r2   27.6  3   -20   0.7  15000000
+slit  Cz      27.6  3   -20   0.3  15000000
+slit  Cz_r2   27.6  3   -20   0.3  15000000
+slit  Cz      27.6  3   -20   0.5  14000000
+slit  Cz_r2   27.6  3   -20   0.5  14000000
+slit  Cz_r3   27.6  3   -20   0.5  14000000
+slit  sigma   27.6  3   -10   0.1  8000000
+slit  sigma   27.6  3   -15   0.1  12000000
+slit  H       27.6  5   -20   0.1  28000000
+slit  H       27.6  7   -20   0.1  11000000
+slit  H_r2    27.6  7   -20   0.1  11000000
+slit  H       27.6  9   -20   0.1  9000000
+slit  H_r2    27.6  9   -20   0.1  9000000
+bulk  -       27.6  -   -     0.5  5000000
+bulk  -       27.6  -   -     0.7  5000000
+slit  base    17    3   -20   0.1  26000000
+slit  Cz      17    3   -20   0.7  22000000
