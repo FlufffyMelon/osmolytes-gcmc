@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Simulation output (run directories, trajectories)
+results*/
+*.xyz
+
+# Analysis cache rebuilt from the trajectories
+analysis_cache/
+
+# BMCSL orientation-integration cache (muvt_prod/theory.py)
+muvt_prod/b2_cache.json
+
+# OS droppings
+.DS_Store

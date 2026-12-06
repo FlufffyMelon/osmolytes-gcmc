@@ -1,0 +1,14 @@
+# Python dependencies for the Monte Carlo code and its validation suite.
+# Install with:  uv pip install -r requirements.txt   (or plain pip)
+numpy>=1.21.0
+scipy>=1.10.0          # erfc and lambertw used by the Ewald kernels
+pandas>=1.5.0          # CSV run logs (src/logger.py)
+matplotlib>=3.5.0      # plots produced by the Ewald test suite
+omegaconf>=2.3.0       # YAML configs with ${eval: ...} interpolations
+pint>=0.19.0           # unit handling (nm, kJ/mol, K)
+pyyaml>=6.0
+typing_extensions>=4.0.0
+tqdm>=4.60.0           # progress bar in mc_main.py
+
+# Optional, for GPU acceleration (the code falls back to NumPy on CPU):
+# cupy-cuda12x>=13.0.0

@@ -1,0 +1,46 @@
+# NVT example in Lennard-Jones reduced units (sigma = epsilon = mass = 1):
+# 512 particles at density 0.6, temperature 2.0.
+experiment:
+  name: "lj_nvt"
+  results_dir: "results"
+  description: "LJ fluid in the NVT ensemble (reduced units)"
+
+debug: false
+
+simulation:
+  ensemble: "NVT"
+  temperature: 2.0
+  n_steps: 100000
+
+units:
+  system: "lj"
+
+system:
+  initial_capacity: 512
+  non_static_init:
+    mode: "uniform"
+  static_init:
+    mode: "uniform"
+  box: [9.48, 9.48, 9.48] # rho = 512 / 9.48^3 = 0.6
+  pbc: [true, true, true]
+
+types:
+  - Particle:
+      type: "LJ"
+      mass: 1.0
+      charge: 0.0
+      count: 512
+
+pairs:
+  - types: [LJ, LJ]
+    forces:
+      - { kind: LJ, sigma: 1, epsilon: 1, cutoff: 2.5 }
+
+sampler:
+  actions:
+    - { action: "translate", probability: 1.0 }
+  max_displacement: 0.1
+
+logger:
+  log_interval: 100
+  xyz_interval: 2000

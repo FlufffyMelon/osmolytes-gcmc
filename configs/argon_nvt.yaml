@@ -1,0 +1,53 @@
+# NVT smoke test: liquid argon with the Lennard-Jones potential, standard
+# units (nm, kJ/mol, K). Small and fast -- use it to check that the code runs
+# after installation:
+#
+#   ./run.sh configs/argon_nvt.yaml
+#
+# Any parameter can be overridden on the command line, e.g.
+#   ./run.sh configs/argon_nvt.yaml --simulation.temperature 100
+experiment:
+  name: "argon_nvt"
+  results_dir: "results"
+  description: "NVT simulation of liquid argon (Lennard-Jones)"
+
+debug: false
+
+simulation:
+  ensemble: "NVT"
+  temperature: 94.4 # K
+  n_steps: 20000
+
+units:
+  system: "standard"
+
+system:
+  initial_capacity: 512
+  # Uniform 3D grid over the box; use "random_hs" for dense mixtures.
+  non_static_init:
+    mode: "uniform"
+  static_init:
+    mode: "uniform"
+  box: [2.32, 2.32, 2.32] # nm, ~liquid argon density (20.6 nm^-3)
+  pbc: [true, true, true]
+
+types:
+  - Particle:
+      type: "Ar"
+      mass: 39.948 # amu
+      charge: 0.0 # e
+      count: 256
+
+pairs:
+  - types: [Ar, Ar]
+    forces:
+      - { kind: LJ, sigma: 0.3405, epsilon: 0.9959, cutoff: 1.0 } # nm, kJ/mol
+
+sampler:
+  actions:
+    - { action: "translate", probability: 1.0 }
+  max_displacement: 0.05 # nm
+
+logger:
+  log_interval: 100
+  xyz_interval: 1000

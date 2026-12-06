@@ -1,0 +1,49 @@
+# NPT example in Lennard-Jones reduced units (sigma = epsilon = mass = 1):
+# 256 particles starting at density 0.7, equilibrated at T = 0.9, P = 0.5.
+experiment:
+  name: "lj_npt"
+  results_dir: "results"
+  description: "LJ fluid in the NPT ensemble (reduced units)"
+
+debug: false
+
+simulation:
+  ensemble: "NPT"
+  temperature: 0.9
+  pressure: 0.5
+  n_steps: 100000
+
+units:
+  system: "lj"
+
+system:
+  initial_capacity: 512
+  non_static_init:
+    mode: "uniform"
+  static_init:
+    mode: "uniform"
+  box: [7.15, 7.15, 7.15] # starting rho = 256 / 7.15^3 = 0.7
+  pbc: [true, true, true]
+
+types:
+  - Particle:
+      type: "LJ"
+      mass: 1.0
+      charge: 0.0
+      count: 256
+
+pairs:
+  - types: [LJ, LJ]
+    forces:
+      - { kind: LJ, sigma: 1, epsilon: 1, cutoff: 2.5 }
+
+sampler:
+  actions:
+    - { action: "translate", probability: 0.9 }
+    - { action: "volume", probability: 0.1 }
+  max_displacement: 0.1
+  max_volume_scale: 0.002 # relative box side change per volume move
+
+logger:
+  log_interval: 100
+  xyz_interval: 2000

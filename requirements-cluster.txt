@@ -1,0 +1,20 @@
+# Runtime environment for the MC code on a GPU cluster, pinned to the exact
+# versions used for the paper's production runs (Python 3.13). Install with:
+#
+#     uv venv --python 3.13 .venv
+#     uv pip install --python .venv/bin/python -r requirements-cluster.txt
+#
+# cupy-cuda12x needs a CUDA 12.x runtime visible at import time
+# (libnvrtc.so.12 in particular); any CUDA 12.x system install or module
+# provides it.
+
+numpy==2.3.2
+scipy==1.16.1
+pandas==2.3.1
+omegaconf==2.3.0
+Pint==0.24.4
+PyYAML==6.0.2
+psutil==7.0.0
+tqdm==4.67.1
+matplotlib==3.10.5
+cupy-cuda12x==13.6.0
